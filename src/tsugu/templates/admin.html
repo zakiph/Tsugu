@@ -1,0 +1,278 @@
+{% extends "base.html" %}
+
+{% macro help_tip(text) -%}
+<span class="help-tip" tabindex="0" role="note" data-tip="{{ text }}" aria-label="{{ text }}">?</span>
+{%- endmacro %}
+
+{% block styles %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+{% endblock %}
+
+{% block content %}
+<div id="corner-actions">
+    <a href="{{ url_for('web.index') }}" class="corner-pill">Home</a>
+    <button type="button" id="admin-logout" class="corner-pill">Logout</button>
+</div>
+
+<main id="admin-container">
+    <header id="admin-header">
+        <h1>{{ config.TITLE }} ADMIN</h1>
+        <p class="admin-subtitle">LAN / VPN Administration</p>
+    </header>
+
+    <nav class="admin-tabs" role="tablist">
+        <button type="button" class="admin-tab active" data-tab="overview" role="tab" aria-selected="true">Overview</button>
+        <button type="button" class="admin-tab" data-tab="config" role="tab" aria-selected="false">Config</button>
+        <button type="button" class="admin-tab" data-tab="invites" role="tab" aria-selected="false">Invites</button>
+        <button type="button" class="admin-tab" data-tab="manage" role="tab" aria-selected="false">Users &amp; Files</button>
+    </nav>
+
+    <section id="tab-overview" class="admin-panel active">
+        <div id="overview-alerts" class="overview-alerts" hidden></div>
+
+        <div class="stat-grid">
+            <div class="stat-card">
+                <span class="stat-label">Users</span>
+                <strong id="stat-users" class="stat-value">-</strong>
+                <span id="stat-users-sub" class="stat-sub"></span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Files</span>
+                <strong id="stat-files" class="stat-value">-</strong>
+                <span id="stat-files-sub" class="stat-sub"></span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Downloads</span>
+                <strong id="stat-downloads" class="stat-value">-</strong>
+                <span id="stat-downloads-sub" class="stat-sub"></span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Storage Used</span>
+                <strong id="stat-used" class="stat-value">-</strong>
+                <span id="stat-used-sub" class="stat-sub"></span>
+                <div id="stat-used-meter" class="stat-meter" hidden><div id="stat-used-fill" class="stat-meter-fill"></div></div>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Disk Free</span>
+                <strong id="stat-free" class="stat-value">-</strong>
+                <span id="stat-free-sub" class="stat-sub"></span>
+                <div id="stat-free-meter" class="stat-meter"><div id="stat-free-fill" class="stat-meter-fill"></div></div>
+            </div>
+        </div>
+
+        <div class="overview-split">
+            <div class="admin-card">
+                <h2>Top File Types</h2>
+                <div id="type-breakdown" class="type-list"></div>
+            </div>
+
+            <div class="admin-card table-card">
+                <h2>Recent Uploads</h2>
+                <table class="admin-table compact-table">
+                    <thead>
+                        <tr>
+                            <th>File</th>
+                            <th>Owner</th>
+                            <th>Size</th>
+                            <th class="right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recent-uploads-body"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="admin-card">
+            <div class="card-row-header">
+                <h2>Storage Doctor</h2>
+                <div class="doctor-actions">
+                    <button type="button" id="doctor-check-btn" class="admin-btn secondary">Check</button>
+                    <button type="button" id="doctor-fix-btn" class="admin-btn">Clean up</button>
+                </div>
+            </div>
+            <p id="doctor-result" class="muted-note">Scan for broken symlinks, expired rows, and orphaned files.</p>
+        </div>
+
+        <div class="admin-card">
+            <h2>System &amp; Runtime Info</h2>
+            <dl id="readonly-info" class="info-list"></dl>
+        </div>
+    </section>
+
+    <section id="tab-config" class="admin-panel" hidden>
+        <form id="admin-config-form" class="admin-card">
+            <div class="config-grid">
+                <fieldset class="config-group">
+                    <legend>App</legend>
+                    <label><span class="field-label">Title</span> <input type="text" name="title"></label>
+                    <label><span class="field-label">Subtitle</span> <input type="text" name="subtitle"></label>
+                    <label><span class="field-label">Description {{ help_tip('HTML meta description for link previews.') }}</span> <input type="text" name="description"></label>
+                    <label><span class="field-label">Scheme {{ help_tip('Protocol used in generated share & invite URLs (also enables secure cookies when https).') }}</span>
+                        <select name="scheme">
+                            <option value="http">http</option>
+                            <option value="https">https</option>
+                        </select>
+                    </label>
+                    <label><span class="field-label">Domain {{ help_tip('Hostname (and optional port) used when building share & invite URLs.') }}</span> <input type="text" name="domain"></label>
+                </fieldset>
+
+                <fieldset class="config-group">
+                    <legend>Uploads</legend>
+                    <label><span class="field-label">Max File Size {{ help_tip('Max size per upload (e.g. 100MB, 2GB). Set 0 for unlimited.') }}</span> <input type="text" name="max_file_size" placeholder="100MB or 0"></label>
+                    <label><span class="field-label">Max Total Storage {{ help_tip('Total disk quota across all uploaded files (e.g. 10GB; symlinked files excluded). Set 0 for unlimited.') }}</span> <input type="text" name="max_total_storage" placeholder="10GB or 0"></label>
+                    <label><span class="field-label">Max User Storage {{ help_tip('Max stored bytes per logged-in user (e.g. 2GB; symlinked files excluded). Set 0 for unlimited.') }}</span> <input type="text" name="max_user_storage" placeholder="2GB or 0"></label>
+                    <label><span class="field-label">Max User Files {{ help_tip('Max number of stored files per logged-in user (symlinks excluded). Set 0 for unlimited.') }}</span> <input type="number" name="max_user_files" min="0" placeholder="0"></label>
+                    <label><span class="field-label">Anon Max File Size {{ help_tip('Max size per upload for guests not logged in (e.g. 25MB). Set 0 to inherit Max File Size.') }}</span> <input type="text" name="anonymous_max_file_size" placeholder="25MB or 0"></label>
+                    <label><span class="field-label">Anon Max Expiration {{ help_tip('Longest expiration allowed for guests (e.g. 1d). Disables Never for guests. Set 0 for no cap.') }}</span> <input type="text" name="anonymous_max_expiration" placeholder="1d or 0"></label>
+                    <label><span class="field-label">Custom Slugs {{ help_tip('Who can set custom /f/slug names: all, users (logged-in only), or none.') }}</span>
+                        <select name="allow_custom_slug">
+                            <option value="all">all</option>
+                            <option value="users">users</option>
+                            <option value="none">none</option>
+                        </select>
+                    </label>
+                    <label><span class="field-label">Stale Chunk Age {{ help_tip('Delete abandoned chunked upload directories older than this (e.g. 1d, 6h). 0 disables.') }}</span> <input type="text" name="stale_chunk_age" placeholder="1d or 0"></label>
+                    <label><span class="field-label">File Cache Max-Age {{ help_tip('Cache-Control max-age for normal file downloads (e.g. 1d, 1h). Burn-after-read always stays no-store. 0 omits header.') }}</span> <input type="text" name="file_cache_max_age" placeholder="0 or 1d"></label>
+                    <label><span class="field-label">Min Free Space {{ help_tip('Reject new uploads if free disk space would drop below this threshold (e.g. 1GB). 0 disables.') }}</span> <input type="text" name="min_free_space" placeholder="1GB or 0"></label>
+                    <label><span class="field-label">Chunk Size {{ help_tip('Files larger than this are uploaded in chunks (e.g. 20MB, min 1MB). 0 disables chunking.') }}</span> <input type="text" name="chunk_size" placeholder="20MB or 0"></label>
+                    <label><span class="field-label">Filename Length {{ help_tip('Character length of random generated share names (min 4).') }}</span> <input type="number" name="filename_length" min="4" max="32"></label>
+                    <label><span class="field-label">Collision Policy {{ help_tip('When keeping original names: reject duplicates (409) or append -1, -2, etc.') }}</span>
+                        <select name="collision_policy">
+                            <option value="reject">reject</option>
+                            <option value="suffix">suffix</option>
+                        </select>
+                    </label>
+                    <label><span class="field-label">Expiration Options {{ help_tip('Comma-separated durations shown in the dropdown: 0 (never), m, h, d, w.') }}</span> <input type="text" name="expiration_options" placeholder="0, 30m, 6h, 1d, 2w"></label>
+                    <label><span class="field-label">Default Expiration {{ help_tip('Pre-selected expiration option (must match one of Expiration Options).') }}</span> <input type="text" name="default_expiration" placeholder="0"></label>
+                    <label><span class="field-label">Allowed Extensions {{ help_tip('Comma-separated extensions (or Magika labels). Leave empty to allow all types.') }}</span> <input type="text" name="file_extensions" placeholder="empty = all"></label>
+                    <label><span class="field-label">Inline Extensions {{ help_tip('Extensions displayed in-browser instead of forcing download. HTML/SVG stay forced-download unless listed here.') }}</span> <input type="text" name="inline_extensions"></label>
+                    <label class="check-row"><input type="checkbox" name="keep_original_name"> Keep original filename {{ help_tip('Store files under their uploaded name instead of random IDs.') }}</label>
+                    <label class="check-row"><input type="checkbox" name="is_blacklist"> Use extensions as blacklist {{ help_tip('Block the listed extensions instead of treating them as a whitelist.') }}</label>
+                    <label class="check-row"><input type="checkbox" name="allow_anonymous_upload"> Allow anonymous upload {{ help_tip('Let visitors upload without logging in; if off, / redirects to Login.') }}</label>
+                </fieldset>
+
+                <fieldset class="config-group">
+                    <legend>Auth &amp; Security</legend>
+                    <label><span class="field-label">Registration Mode {{ help_tip('open: anyone can register; invite: requires an invite code; closed: CLI user add only.') }}</span>
+                        <select name="registration_mode">
+                            <option value="open">open</option>
+                            <option value="invite">invite</option>
+                            <option value="closed">closed</option>
+                        </select>
+                    </label>
+                    <label><span class="field-label">Default CLI Owner {{ help_tip('Username assigned automatically by `tsugu add` when --owner is omitted.') }}</span> <input type="text" name="default_owner" placeholder="optional"></label>
+                    <label><span class="field-label">Login Rate Limit {{ help_tip('Max failed/total login & register attempts per IP per window (0 disables).') }}</span> <input type="number" name="login_rate_limit" min="0"></label>
+                    <label><span class="field-label">Rate Window (sec) {{ help_tip('Sliding window length in seconds for the login rate limit.') }}</span> <input type="number" name="login_rate_window" min="1"></label>
+                    <label><span class="field-label">Upload Rate Limit {{ help_tip('Max uploads (/api/upload & /api/upload/init) per IP per window (0 disables).') }}</span> <input type="number" name="upload_rate_limit" min="0"></label>
+                    <label><span class="field-label">Upload Window (sec) {{ help_tip('Sliding window length in seconds for the upload rate limit.') }}</span> <input type="number" name="upload_rate_window" min="1"></label>
+                    <label class="check-row"><input type="checkbox" name="disable_login"> Disable login {{ help_tip('Hide Login button and disable /login & /api/login.') }}</label>
+                    <label class="check-row"><input type="checkbox" name="robots_disallow"> Block search engines {{ help_tip('Serve Disallow: / at /robots.txt and add X-Robots-Tag: noindex, nofollow on shared files.') }}</label>
+                </fieldset>
+
+                <fieldset class="config-group">
+                    <legend>UI</legend>
+                    <label><span class="field-label">Default Theme {{ help_tip('Theme for new visitors: system, light, dark (true black), or soft-dark.') }}</span>
+                        <select name="default_theme">
+                            <option value="system">system</option>
+                            <option value="light">light</option>
+                            <option value="dark">dark</option>
+                            <option value="soft-dark">soft-dark</option>
+                        </select>
+                    </label>
+                    <label><span class="field-label">Corner Image {{ help_tip('default (built-in Hatoba art), empty (hide), or filesystem path to a custom image.') }}</span> <input type="text" name="corner_image" placeholder="default, empty, or path"></label>
+                    <label><span class="field-label">Favicon {{ help_tip('default (built-in icon), empty (omit), or filesystem path to a custom icon.') }}</span> <input type="text" name="favicon" placeholder="default, empty, or path"></label>
+                    <label class="check-row"><input type="checkbox" name="show_max_upload_size"> Show max upload size {{ help_tip('Display the maximum upload size hint below the upload button.') }}</label>
+                </fieldset>
+
+                <fieldset class="config-group">
+                    <legend>Notifications (Email)</legend>
+                    <label><span class="field-label">Low Disk Threshold {{ help_tip('Send an alert email when free disk space drops below this size (e.g. 2GB). Set 0 to disable.') }}</span> <input type="text" name="low_disk_threshold" placeholder="2GB or 0"></label>
+                    <label><span class="field-label">Alert Cooldown {{ help_tip('Minimum time between repeated low-disk emails while space stays low (e.g. 6h, 1d).') }}</span> <input type="text" name="low_disk_cooldown" placeholder="6h"></label>
+                    <label><span class="field-label">SMTP Host {{ help_tip('Outgoing mail server hostname (e.g. smtp.gmail.com).') }}</span> <input type="text" name="smtp_host" placeholder="smtp.gmail.com"></label>
+                    <label><span class="field-label">SMTP Port {{ help_tip('587 for STARTTLS (recommended) or 465 for SSL.') }}</span> <input type="number" name="smtp_port" min="1" max="65535" placeholder="587"></label>
+                    <label><span class="field-label">SMTP Username {{ help_tip('Login username for the SMTP server (leave empty if unauthenticated relay).') }}</span> <input type="text" name="smtp_username" autocomplete="off"></label>
+                    <label><span class="field-label">SMTP Password {{ help_tip('App password or SMTP password. Leave blank to keep existing saved password.') }}</span> <input type="password" name="smtp_password" placeholder="app password" autocomplete="new-password"></label>
+                    <label><span class="field-label">From Email {{ help_tip('Sender address (defaults to SMTP Username if omitted).') }}</span> <input type="email" name="email_from" placeholder="you@example.com"></label>
+                    <label><span class="field-label">To Email {{ help_tip('Recipient email address for low-disk alerts.') }}</span> <input type="email" name="email_to" placeholder="alerts@example.com"></label>
+                    <label class="check-row"><input type="checkbox" name="smtp_use_tls"> Use STARTTLS (port 587) {{ help_tip('Upgrade plain SMTP connection with STARTTLS. Ignored when port is 465 (SSL).') }}</label>
+                    <div><button type="button" id="test-email-btn" class="admin-btn secondary">Send test email</button></div>
+                </fieldset>
+            </div>
+
+            <div class="form-footer">
+                <span id="config-warnings" class="muted-note"></span>
+                <button type="submit" class="admin-btn">Save &amp; Apply</button>
+            </div>
+        </form>
+    </section>
+
+    <section id="tab-invites" class="admin-panel" hidden>
+        <div class="admin-card">
+            <h2>Create Invite</h2>
+            <form id="admin-invite-form" class="inline-form">
+                <label>Max uses <input type="number" id="invite-uses" value="1" min="0"></label>
+                <label>Expires <input type="text" id="invite-expires" placeholder="e.g. 7d or 0"></label>
+                <button type="submit" class="admin-btn">Create</button>
+            </form>
+            <div id="invite-created-box" hidden>
+                <code id="invite-created-url"></code>
+                <button type="button" id="copy-invite-url-btn" class="admin-btn secondary">Copy URL</button>
+            </div>
+        </div>
+
+        <div class="admin-card table-card">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Code</th>
+                        <th>Uses</th>
+                        <th>Status</th>
+                        <th>Creator</th>
+                        <th class="right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="admin-invites-body"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <section id="tab-manage" class="admin-panel" hidden>
+        <div class="admin-card table-card">
+            <h2>Users</h2>
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Username</th>
+                        <th>Role</th>
+                        <th>Files</th>
+                        <th>Storage</th>
+                        <th class="right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="admin-users-body"></tbody>
+            </table>
+        </div>
+
+        <div class="admin-card table-card">
+            <div class="card-row-header">
+                <h2>All Files</h2>
+                <input type="search" id="admin-file-filter" placeholder="Filter files or owner..." aria-label="Filter files">
+            </div>
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>File</th>
+                        <th>Owner</th>
+                        <th>Size</th>
+                        <th>DL</th>
+                        <th class="right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="admin-files-body"></tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+{% endblock %}

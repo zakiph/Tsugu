@@ -1,0 +1,86 @@
+# Tsugu configuration file
+
+[app]
+title = "TSUGU"
+subtitle = ""
+description = "A simple file sharing service."
+scheme = "http"
+domain = "localhost:5000"
+# data_dir = "/var/lib/tsugu"
+# database = "/var/lib/tsugu/tsugu.sqlite"
+# upload_folder = "/var/lib/tsugu/files"
+# temp_dir = "/var/lib/tsugu/tmp"
+# x_accel_prefix = "/_protected_files"
+
+[server]
+host = "0.0.0.0"
+port = 5000
+threads = 8
+
+[uploads]
+# Comma-separated or TOML array of extensions (or Magika labels when magika is installed).
+# Empty or omitted allows all file types.
+# file_extensions = ["txt", "pdf", "png", "jpg", "jpeg", "gif", "webp", "mp3", "mp4", "webm"]
+is_blacklist = false
+max_file_size = "100MB"
+# max_total_storage = "10GB"
+# max_user_storage = "2GB"
+# max_user_files = 500
+# anonymous_max_file_size = "25MB"
+# anonymous_max_expiration = "1d"
+allow_custom_slug = "all"     # "all", "users", or "none"
+stale_chunk_age = "1d"
+# file_cache_max_age = "1d"
+# min_free_space = "1GB"
+chunk_size = "20MB"
+keep_original_name = false
+collision_policy = "reject"   # "reject" or "suffix"
+filename_length = 8
+url_prefix = "/f"
+expiration_options = ["0", "30m", "6h", "1d", "2w"]
+default_expiration = "0"
+deletion_interval = 60
+allow_anonymous_upload = true
+# inline_extensions = ["png", "jpg", "jpeg", "gif", "webp", "mp4", "webm", "mp3", "pdf", "txt"]
+
+[auth]
+disable_login = false
+registration_mode = "open"    # "open", "invite", or "closed"
+session_lifetime_days = 31
+# default_owner = "admin"
+# session_cookie_secure = false
+
+[ui]
+corner_image = "default"      # "default", "", or path to custom image
+favicon = "default"           # "default", "", or path to custom icon
+default_theme = "system"      # "system", "light", "dark", or "soft-dark"
+show_max_upload_size = true
+
+[security]
+# Restrict /login, /register, /api/login, /api/register to specific CIDRs.
+login_allowed_networks = []
+# Restrict /admin and /api/admin/* to LAN/VPN CIDRs (set [] to disable admin UI completely).
+admin_allowed_networks = ["127.0.0.0/8", "::1/128", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"]
+# Number of trusted reverse proxies in front of Tsugu (sets ProxyFix x_for/x_proto/x_host/x_prefix)
+trusted_proxies = 0
+csrf_enabled = true
+login_rate_limit = 10
+login_rate_window = 60
+upload_rate_limit = 0
+upload_rate_window = 60
+robots_disallow = true
+
+[logging]
+level = "INFO"
+# file = "/var/log/tsugu/tsugu.log"
+
+[notifications]
+# low_disk_threshold = "2GB"
+low_disk_cooldown = "6h"
+# smtp_host = "smtp.gmail.com"
+smtp_port = 587
+smtp_use_tls = true
+# smtp_username = "you@gmail.com"
+# smtp_password = ""          # or set TSUGU_SMTP_PASSWORD env var
+# email_from = "you@gmail.com"
+# email_to = "alerts@example.com"

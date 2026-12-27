@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{{ config.TITLE }}{{ (' - ' ~ config.SUBTITLE) if config.SUBTITLE }}</title>
+    {% set fav = favicon_url() %}
+    {% if fav %}<link rel="icon" href="{{ fav }}">{% endif %}
+    <meta name="description" content="{{ config.DESCRIPTION }}">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block styles %}{% endblock %}
+</head>
+<body data-default-theme="{{ config.DEFAULT_THEME }}">
+    <script>
+        (() => {
+            const def = (document.body.dataset.defaultTheme || 'system').toLowerCase();
+            const stored = localStorage.getItem('darkMode');
+            const soft = localStorage.getItem('softDarkMode') === 'true';
+            const dark = stored === 'true' || (stored !== 'false' && (
+                def === 'dark' || def === 'soft-dark' ||
+                (def === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+            ));
+            if (dark) {
+                document.body.classList.add('dark-mode');
+                if (def === 'soft-dark' || (soft && localStorage.getItem('softDarkMode') !== 'false')) {
+                    document.body.classList.add('soft-dark');
+                }
+            }
+        })();
+    </script>
+    <label id="dark-mode-toggle" class="switch" title="Toggle dark mode (hold for soft charcoal)" aria-label="Toggle dark mode (hold for soft charcoal)">
+        <input type="checkbox">
+        <span class="slider">
+            <svg class="theme-icon sun-icon" aria-hidden="true" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+            <svg class="theme-icon moon-icon" aria-hidden="true" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </span>
+    </label>
+    {% block content %}{% endblock %}
+    <div id="toast-container" aria-live="polite"></div>
+    <script src="{{ url_for('static', filename='js/dark-mode.js') }}"></script>
+</body>
+</html>

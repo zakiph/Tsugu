@@ -1,0 +1,24 @@
+[Unit]
+Description=Tsugu file sharing server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=tsugu
+Group=tsugu
+Environment=TSUGU_CONFIG=/etc/tsugu/config.toml
+Environment=TSUGU_DATA_DIR=/var/lib/tsugu
+ExecStart=/opt/tsugu/.venv/bin/tsugu serve
+Restart=on-failure
+RestartSec=3
+
+# Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/tsugu /var/log/tsugu
+
+[Install]
+WantedBy=multi-user.target
