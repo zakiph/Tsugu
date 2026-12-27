@@ -6,10 +6,13 @@ subtitle = ""
 description = "A simple file sharing service."
 scheme = "http"
 domain = "localhost:5000"
+# Base directory for tsugu.sqlite, files/, tmp/, chunks/, and secret_key:
 # data_dir = "/var/lib/tsugu"
+# Optional overrides (only needed if splitting paths across different drives):
 # database = "/var/lib/tsugu/tsugu.sqlite"
 # upload_folder = "/var/lib/tsugu/files"
 # temp_dir = "/var/lib/tsugu/tmp"
+# Nginx internal URL prefix for X-Accel-Redirect download offloading:
 # x_accel_prefix = "/_protected_files"
 
 [server]
