@@ -302,14 +302,18 @@ def load_config(
             or (data_dir / "files")
         ).expanduser()
     )
-    temp_dir_raw = overrides.get("TEMP_DIR") or app_sec.get("temp_dir")
-    temp_dir = str(Path(temp_dir_raw).expanduser()) if temp_dir_raw else None
+    temp_dir = str(
+        Path(
+            overrides.get("TEMP_DIR")
+            or app_sec.get("temp_dir")
+            or (data_dir / "tmp")
+        ).expanduser()
+    )
 
     os.makedirs(os.path.dirname(database), exist_ok=True)
     os.makedirs(upload_folder, exist_ok=True)
-    if temp_dir:
-        os.makedirs(temp_dir, exist_ok=True)
-        tempfile.tempdir = temp_dir
+    os.makedirs(temp_dir, exist_ok=True)
+    tempfile.tempdir = temp_dir
 
     scheme = str(overrides.get("SCHEME") or app_sec.get("scheme", "http")).lower()
 
@@ -536,6 +540,7 @@ def save_config_to_toml(app: Flask) -> Path:
     target.parent.mkdir(parents=True, exist_ok=True)
     c = app.config
 
+    data_dir_path = Path(c.get("DATA_DIR", ""))
     lines = [
         "# Tsugu configuration file",
         "",
@@ -546,10 +551,12 @@ def save_config_to_toml(app: Flask) -> Path:
         f"scheme = {_toml_str(c.get('SCHEME', 'http'))}",
         f"domain = {_toml_str(c.get('DOMAIN', 'localhost:5000'))}",
         f"data_dir = {_toml_str(c.get('DATA_DIR'))}",
-        f"database = {_toml_str(c.get('DATABASE'))}",
-        f"upload_folder = {_toml_str(c.get('UPLOAD_FOLDER'))}",
     ]
-    if c.get("TEMP_DIR"):
+    if c.get("DATABASE") and Path(c["DATABASE"]) != data_dir_path / "tsugu.sqlite":
+        lines.append(f"database = {_toml_str(c['DATABASE'])}")
+    if c.get("UPLOAD_FOLDER") and Path(c["UPLOAD_FOLDER"]) != data_dir_path / "files":
+        lines.append(f"upload_folder = {_toml_str(c['UPLOAD_FOLDER'])}")
+    if c.get("TEMP_DIR") and Path(c["TEMP_DIR"]) != data_dir_path / "tmp":
         lines.append(f"temp_dir = {_toml_str(c['TEMP_DIR'])}")
     if c.get("X_ACCEL_PREFIX"):
         lines.append(f"x_accel_prefix = {_toml_str(c['X_ACCEL_PREFIX'])}")
@@ -654,10 +661,13 @@ subtitle = ""
 description = "A simple file sharing service."
 scheme = "http"
 domain = "localhost:5000"
+# Base directory for tsugu.sqlite, files/, tmp/, chunks/, and secret_key:
 # data_dir = "/var/lib/tsugu"
+# Optional overrides (only needed if splitting paths across different drives):
 # database = "/var/lib/tsugu/tsugu.sqlite"
 # upload_folder = "/var/lib/tsugu/files"
 # temp_dir = "/var/lib/tsugu/tmp"
+# Nginx internal URL prefix for X-Accel-Redirect download offloading:
 # x_accel_prefix = "/_protected_files"
 
 [server]
