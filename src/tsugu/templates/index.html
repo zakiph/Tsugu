@@ -96,7 +96,7 @@
     </form>
 
     {% if max_upload_size and config.SHOW_MAX_UPLOAD_SIZE %}
-        <span class="info-span">Maximum upload size: {{ max_upload_size | format_bytes }} (or paste with Ctrl+V)</span>
+        <span class="info-span">Maximum upload size: {{ max_upload_size | format_bytes }}</span>
     {% else %}
         <span class="info-span">Paste from clipboard with Ctrl+V</span>
     {% endif %}
